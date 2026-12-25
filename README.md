@@ -63,15 +63,19 @@ I built this project to understand how website monitoring works in practice, inc
 Screenshots of the deployed application:
 
 ### Dashboard
+
 ![PulseCheck Dashboard](screenshots/Dashboard.png)
 
 ### Monitoring History
+
 ![Monitoring History](screenshots/History.png)
 
 ### Response Time Analytics
+
 ![Response Time Analytics](screenshots/response-time.png)
 
 ### Add Monitor
+
 ![Add Monitor](screenshots/add-monitor.png)
 
 ## Project Structure
@@ -169,20 +173,56 @@ npm --prefix backend test
 
 The project also uses Node.js syntax checks and frontend linting/build commands during development.
 
-## Development Experience
+## Development Experience – Code0 AI Assistance
 
-I used Code0 as an AI coding assistant during development. I used it to understand implementation approaches, plan features, review existing code, and work through backend and frontend changes.
+I used Code0 as an AI coding assistant during development. It helped me understand implementation approaches, plan features, review existing code, and work through backend and frontend changes.
 
-Some of the tasks I worked on with AI assistance included:
+### Code0 Development Activities
 
-- Implementing automatic website monitoring with scheduled checks.
-- Adding monitoring history and storing individual check records in MongoDB.
-- Implementing archive functionality while retaining historical records.
-- Building response-time analytics using actual monitoring data.
-- Creating a React chart to display response-time trends.
-- Configuring the frontend API URL for deployment.
+#### 1. Automatic Website Monitoring
 
-I reviewed the implementation and ran available tests and build checks while developing these features. I also used the project to improve my understanding of how the frontend, backend, database, and scheduled tasks work together.
+- **How Code0 helped:** Assisted in understanding how to implement scheduled website checks using `node-cron`.
+- **Independent verification:** Reviewed the scheduler implementation and checked that website statuses and latest check information were updated.
+- **Outcome:** Implemented automatic website monitoring at five-minute intervals.
+
+#### 2. Monitoring History
+
+- **How Code0 helped:** Helped explore the implementation of a separate database model for storing individual monitoring results.
+- **Independent verification:** Checked API responses and verified that monitoring history was displayed in the application.
+- **Outcome:** Added historical records containing status, HTTP status code, response time, and check timestamp.
+
+#### 3. Archive Functionality
+
+- **How Code0 helped:** Assisted in understanding how to archive monitors without deleting their historical records.
+- **Independent verification:** Tested the archive workflow and checked that archived monitors were separated from active monitors.
+- **Outcome:** Implemented archive functionality while retaining historical monitoring data.
+
+#### 4. Response-Time Analytics
+
+- **How Code0 helped:** Assisted with the backend API and React chart implementation for displaying response-time trends.
+- **Independent verification:** Checked API data and tested the chart using available monitoring history.
+- **Outcome:** Added response-time analytics with 24-hour, 7-day, and 30-day filters.
+
+#### 5. Deployment Configuration
+
+- **How Code0 helped:** Assisted in understanding environment variables and frontend-backend configuration for deployment.
+- **Independent verification:** Tested the deployed frontend, backend API, and major application workflows.
+- **Outcome:** Successfully deployed the frontend on Vercel, backend on Render, and database on MongoDB Atlas.
+
+Code0 was used as a development assistant, not as a replacement for understanding or testing the implementation. I reviewed the suggestions and used manual testing, API checks, and available automated tests to validate the application.
+
+## Known Limitations
+
+The current version of PulseCheck has the following limitations:
+
+- **No User Authentication:** The application currently uses a shared dashboard. All visitors can view the same monitors.
+- **No Personalized Dashboards:** Monitors are not associated with individual user accounts.
+- **No Notification System:** The application does not currently send email or other alerts when a website goes down or recovers.
+- **No Uptime Percentage Reports:** The application displays monitoring status and response-time trends but does not calculate comprehensive uptime reports.
+- **Scheduler Scalability:** The current scheduled monitoring implementation is designed for a single backend instance. Running multiple instances may result in duplicate scheduled checks.
+- **No Automatic History Cleanup:** Historical monitoring records are retained without an automatic cleanup policy.
+
+These limitations are documented as possible areas for future development.
 
 ## Future Improvements
 
