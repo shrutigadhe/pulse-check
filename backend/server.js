@@ -4,6 +4,7 @@ require("dotenv").config();
 
 const connectDB = require("./config/db");
 const monitorRoutes = require("./routes/monitorRoutes");
+const { startMonitorScheduler } = require("./schedulers/monitorScheduler");
 
 const app = express();
 
@@ -23,6 +24,7 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
     await connectDB();
+    startMonitorScheduler();
 
     app.listen(PORT, () => {
         console.log(`PulseCheck server running on port ${PORT}`);

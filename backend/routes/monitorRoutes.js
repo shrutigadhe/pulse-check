@@ -4,6 +4,8 @@ const router = express.Router();
 
 const {
     getMonitors,
+    getMonitorChecks,
+    getMonitorResponseTimes,
     createMonitor,
     pingMonitor,
     deleteMonitor,
@@ -11,6 +13,8 @@ const {
 } = require("../controllers/monitorController");
 
 router.get("/", getMonitors);
+router.get("/:id/response-times", getMonitorResponseTimes);
+router.get("/:id/checks", getMonitorChecks);
 router.post("/", createMonitor);
 router.post("/:id/ping", pingMonitor);
 router.delete("/:id", deleteMonitor);

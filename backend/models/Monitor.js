@@ -49,6 +49,11 @@ const monitorSchema = new mongoose.Schema(
         lastChecked: {
             type: Date,
             default: null
+        },
+
+        archivedAt: {
+            type: Date,
+            default: null
         }
     },
     {

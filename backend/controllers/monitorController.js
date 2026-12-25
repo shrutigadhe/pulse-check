@@ -1,8 +1,11 @@
 
-const dns = require("dns").promises;
-const net = require("net");
 const mongoose = require("mongoose");
 const Monitor = require("../models/Monitor");
+const MonitorCheck = require("../models/MonitorCheck");
+const { checkMonitor } = require("../services/monitoringService");
+const {
+    getResponseTimeSeries
+} = require("../services/monitorAnalyticsService");
 
 // Validate monitor name and URL
 const validateMonitorInput = (name, url) => {
@@ -52,90 +55,26 @@ const isValidMonitorId = (id) => {
         /^[a-fA-F0-9]{24}$/.test(id);
 };
 
-// Check whether an IPv4 address belongs to a restricted range
-const isPrivateIPv4 = (ip) => {
-    if (!net.isIPv4(ip)) return true;
-
-    const parts = ip.split(".").map(Number);
-    const [a, b, c] = parts;
-
-    return (
-        a === 0 ||
-        a === 10 ||
-        a === 127 ||
-        (a === 100 && b >= 64 && b <= 127) ||
-        (a === 169 && b === 254) ||
-        (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168) ||
-        (a === 192 && b === 0 && (c === 0 || c === 2)) ||
-        (a === 198 && (b === 18 || b === 19)) ||
-        (a === 198 && b === 51 && c === 100) ||
-        (a === 203 && b === 0 && c === 113) ||
-        a >= 224
-    );
-};
-
-// Validate website URL and its DNS addresses
-const isSafeUrl = async (url) => {
-    try {
-        const parsed = new URL(url);
-
-        if (!["http:", "https:"].includes(parsed.protocol)) {
-            return false;
-        }
-
-        if (parsed.username || parsed.password) {
-            return false;
-        }
-
-        const hostname = parsed.hostname
-            .toLowerCase()
-            .replace(/^\[|\]$/g, "");
-
-        if (
-            !hostname ||
-            hostname === "localhost" ||
-            hostname.endsWith(".localhost") ||
-            hostname.endsWith(".local")
-        ) {
-            return false;
-        }
-
-        // Reject IPv6 addresses in this version
-        if (net.isIPv6(hostname)) {
-            return false;
-        }
-
-        // Check direct IPv4 addresses
-        if (net.isIPv4(hostname)) {
-            return !isPrivateIPv4(hostname);
-        }
-
-        // Resolve hostname using IPv4 only
-        const addresses = await dns.lookup(hostname, {
-            all: true,
-            family: 4,
-            verbatim: true
-        });
-
-        if (addresses.length === 0) {
-            return false;
-        }
-
-        // Reject if any resolved address is restricted
-        return addresses.every(({ address }) => {
-            return !isPrivateIPv4(address);
-        });
-
-    } catch (error) {
-        return false;
-    }
-};
-
 // GET all monitors
 const getMonitors = async (req, res) => {
     try {
-        const monitors = await Monitor.find().sort({ createdAt: -1 });
+        const { includeArchived } = req.query;
+
+        if (
+            includeArchived !== undefined &&
+            includeArchived !== "true" &&
+            includeArchived !== "false"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "includeArchived must be true or false"
+            });
+        }
+
+        const filter = includeArchived === "true"
+            ? {}
+            : { archivedAt: null };
+        const monitors = await Monitor.find(filter).sort({ createdAt: -1 });
 
         return res.status(200).json({
             success: true,
@@ -149,6 +88,142 @@ const getMonitors = async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Failed to fetch monitors"
+        });
+    }
+};
+
+// GET paginated checks for an active or archived monitor
+const getMonitorChecks = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!isValidMonitorId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid monitor ID"
+            });
+        }
+
+        const monitor = await Monitor.findById(id);
+
+        if (!monitor) {
+            return res.status(404).json({
+                success: false,
+                message: "Monitor not found"
+            });
+        }
+
+        const rawPage = req.query.page;
+        const rawLimit = req.query.limit;
+        const rawFrom = req.query.from;
+        const rawTo = req.query.to;
+        const page = rawPage === undefined ? 1 : Number(rawPage);
+        const limit = rawLimit === undefined ? 50 : Number(rawLimit);
+        const from = rawFrom === undefined ? null : new Date(rawFrom);
+        const to = rawTo === undefined ? null : new Date(rawTo);
+
+        if (
+            (rawPage !== undefined && typeof rawPage !== "string") ||
+            (rawLimit !== undefined && typeof rawLimit !== "string") ||
+            (rawFrom !== undefined && typeof rawFrom !== "string") ||
+            (rawTo !== undefined && typeof rawTo !== "string") ||
+            !Number.isSafeInteger(page) ||
+            page < 1 ||
+            !Number.isSafeInteger(limit) ||
+            limit < 1 ||
+            limit > 100 ||
+            !Number.isSafeInteger((page - 1) * limit) ||
+            (from && Number.isNaN(from.getTime())) ||
+            (to && Number.isNaN(to.getTime())) ||
+            (from && to && from > to)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid history pagination or time range"
+            });
+        }
+
+        const filter = { monitor: id };
+        if (from || to) {
+            filter.checkedAt = {};
+            if (from) filter.checkedAt.$gte = from;
+            if (to) filter.checkedAt.$lte = to;
+        }
+
+        const skip = (page - 1) * limit;
+        const [checks, total] = await Promise.all([
+            MonitorCheck.find(filter)
+                .sort({ checkedAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(limit),
+            MonitorCheck.countDocuments(filter)
+        ]);
+
+        return res.status(200).json({
+            success: true,
+            data: checks,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
+    } catch (error) {
+        console.error("Get monitor history error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch monitor history"
+        });
+    }
+};
+
+// GET real response-time points for a selected time range
+const getMonitorResponseTimes = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { range } = req.query;
+
+        if (!isValidMonitorId(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid monitor ID"
+            });
+        }
+
+        if (!["24h", "7d", "30d"].includes(range)) {
+            return res.status(400).json({
+                success: false,
+                message: "range must be 24h, 7d, or 30d"
+            });
+        }
+
+        const monitor = await Monitor.findById(id);
+
+        if (!monitor) {
+            return res.status(404).json({
+                success: false,
+                message: "Monitor not found"
+            });
+        }
+
+        const { from, to, points } = await getResponseTimeSeries(id, range);
+
+        return res.status(200).json({
+            success: true,
+            range,
+            from,
+            to,
+            count: points.length,
+            data: points
+        });
+    } catch (error) {
+        console.error("Get response-time history error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch response-time history"
         });
     }
 };
@@ -207,7 +282,10 @@ const pingMonitor = async (req, res) => {
             });
         }
 
-        const monitor = await Monitor.findById(id);
+        const monitor = await Monitor.findOne({
+            _id: id,
+            archivedAt: null
+        });
 
         if (!monitor) {
             return res.status(404).json({
@@ -216,56 +294,22 @@ const pingMonitor = async (req, res) => {
             });
         }
 
-        // Validate URL before making the request
-        const safe = await isSafeUrl(monitor.url);
+        const result = await checkMonitor(monitor);
 
-        if (!safe) {
+        if (!result.safe) {
             return res.status(400).json({
                 success: false,
                 message: "URL is invalid or points to a restricted address"
             });
         }
 
-        const startTime = Date.now();
-
-        try {
-            const response = await fetch(monitor.url, {
-                method: "GET",
-                signal: AbortSignal.timeout(8000),
-                redirect: "manual"
-            });
-
-            const responseTimeMs = Date.now() - startTime;
-
-            monitor.status = "Online";
-            monitor.statusCode = response.status;
-            monitor.responseTimeMs = responseTimeMs;
-            monitor.lastChecked = new Date();
-
-            await monitor.save();
-
-            return res.status(200).json({
-                success: true,
-                message: "Website checked successfully",
-                data: monitor
-            });
-
-        } catch (error) {
-            const responseTimeMs = Date.now() - startTime;
-
-            monitor.status = "Offline";
-            monitor.statusCode = null;
-            monitor.responseTimeMs = responseTimeMs;
-            monitor.lastChecked = new Date();
-
-            await monitor.save();
-
-            return res.status(200).json({
-                success: true,
-                message: "Website is unreachable",
-                data: monitor
-            });
-        }
+        return res.status(200).json({
+            success: true,
+            message: result.reachable
+                ? "Website checked successfully"
+                : "Website is unreachable",
+            data: monitor
+        });
 
     } catch (error) {
         console.error("Ping monitor error:", error);
@@ -289,7 +333,14 @@ const deleteMonitor = async (req, res) => {
             });
         }
 
-        const monitor = await Monitor.findByIdAndDelete(id);
+        const monitor = await Monitor.findOneAndUpdate(
+            {
+                _id: id,
+                archivedAt: null
+            },
+            { archivedAt: new Date() },
+            { new: true }
+        );
 
         if (!monitor) {
             return res.status(404).json({
@@ -300,7 +351,7 @@ const deleteMonitor = async (req, res) => {
 
         return res.status(200).json({
             success: true,
-            message: "Monitor deleted successfully"
+            message: "Monitor archived successfully"
         });
 
     } catch (error) {
@@ -337,8 +388,11 @@ const updateMonitor = async (req, res) => {
 
         // Keep the remaining update code below this.
 
-        const monitor = await Monitor.findByIdAndUpdate(
-            id,
+        const monitor = await Monitor.findOneAndUpdate(
+            {
+                _id: id,
+                archivedAt: null
+            },
             {
                 name: name.trim(),
                 url: url.trim(),
@@ -385,6 +439,8 @@ const updateMonitor = async (req, res) => {
 
 module.exports = {
     getMonitors,
+    getMonitorChecks,
+    getMonitorResponseTimes,
     createMonitor,
     pingMonitor,
     deleteMonitor,
