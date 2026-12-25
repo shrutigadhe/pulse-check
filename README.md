@@ -63,10 +63,10 @@ I built this project to understand how website monitoring works in practice, inc
 Screenshots of the deployed application:
 
 ### Dashboard
-![PulseCheck Dashboard](screenshots/dashboard.png)
+![PulseCheck Dashboard](screenshots/Dashboard.png)
 
 ### Monitoring History
-![Monitoring History](screenshots/history.png)
+![Monitoring History](screenshots/History.png)
 
 ### Response Time Analytics
 ![Response Time Analytics](screenshots/response-time.png)
