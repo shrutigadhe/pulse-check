@@ -7,7 +7,7 @@ I built this project to understand how website monitoring works in practice, inc
 ## 🚀 Live Demo
 
 - **Live Application:** [PulseCheck](https://pulse-check-rosy.vercel.app/)
-- **Backend API:** [Render API](https://pulse-check-backend-4o8i.onrender.com)
+- **Backend API:** [Render API](https://pulse-check-backend-4o8i.onrender.com/health)
 - **GitHub Repository:** [PulseCheck Source Code](https://github.com/shrutigadhe/pulse-check)
 
 ### Deployment Architecture
@@ -214,7 +214,7 @@ Code0 was used as a development assistant, not as a replacement for understandin
 ## Known Limitations
 
 The current version of PulseCheck has the following limitations:
-
+- **Limited Test Coverage:** Automated tests cover the backend with a mocked database; frontend and database workflows are not covered by automated tests.
 - **No User Authentication:** The application currently uses a shared dashboard. All visitors can view the same monitors.
 - **No Personalized Dashboards:** Monitors are not associated with individual user accounts.
 - **No Notification System:** The application does not currently send email or other alerts when a website goes down or recovers.

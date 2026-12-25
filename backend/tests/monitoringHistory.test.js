@@ -54,8 +54,8 @@ test("monitor checks persist one result with source and monitor snapshots", asyn
     try {
         const result = await checkMonitor(monitor, { source: "scheduled" });
 
-        assert.deepEqual(result, { safe: true, reachable: true });
-        assert.equal(monitor.status, "Online");
+        assert.deepEqual(result, { safe: true, reachable: false });
+        assert.equal(monitor.status, "Offline");
         assert.equal(monitor.statusCode, 503);
         assert.equal(monitor.saveCount, 1);
         assert.equal(savedChecks.length, 1);
@@ -63,7 +63,7 @@ test("monitor checks persist one result with source and monitor snapshots", asyn
         assert.equal(savedChecks[0].monitorNameSnapshot, "Example");
         assert.equal(savedChecks[0].monitorUrlSnapshot, "http://8.8.8.8");
         assert.equal(savedChecks[0].source, "scheduled");
-        assert.equal(savedChecks[0].status, "Online");
+        assert.equal(savedChecks[0].status, "Offline");
         assert.ok(savedChecks[0].checkedAt instanceof Date);
     } finally {
         mongoose.connection.transaction = originalTransaction;

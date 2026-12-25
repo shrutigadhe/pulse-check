@@ -450,10 +450,6 @@ function App() {
                     <span className="brand-icon">P</span>
                     <h1>PulseCheck</h1>
                 </div>
-
-                <span className="api-status">
-                    ● API Connected
-                </span>
             </header>
 
             <main className="container">

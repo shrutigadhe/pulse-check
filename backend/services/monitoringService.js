@@ -140,7 +140,7 @@ const checkMonitor = async (
         });
 
         result = {
-            status: "Online",
+            status: response.status >= 400 ? "Offline" : "Online",
             statusCode: response.status,
             responseTimeMs: Date.now() - startTime
         };
