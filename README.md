@@ -4,6 +4,18 @@ PulseCheck is a website monitoring application that helps users keep track of wh
 
 I built this project to understand how website monitoring works in practice, including backend scheduling, API development, database operations, and displaying monitoring data through a React dashboard.
 
+## 🚀 Live Demo
+
+- **Live Application:** [PulseCheck](https://pulse-check-rosy.vercel.app/)
+- **Backend API:** [Render API](https://pulse-check-backend-4o8i.onrender.com)
+- **GitHub Repository:** [PulseCheck Source Code](https://github.com/shrutigadhe/pulse-check)
+
+### Deployment Architecture
+
+- Frontend: Vercel
+- Backend: Render
+- Database: MongoDB Atlas
+
 ## Features
 
 - **Website Management:** Add, edit, view, and archive websites.
@@ -46,6 +58,22 @@ I built this project to understand how website monitoring works in practice, inc
 6. Each check is stored in the monitoring history collection.
 7. The dashboard retrieves this information through API endpoints and displays the latest status, history, and response-time analytics.
 
+## Screenshots
+
+Screenshots of the deployed application:
+
+### Dashboard
+![PulseCheck Dashboard](screenshots/dashboard.png)
+
+### Monitoring History
+![Monitoring History](screenshots/history.png)
+
+### Response Time Analytics
+![Response Time Analytics](screenshots/response-time.png)
+
+### Add Monitor
+![Add Monitor](screenshots/add-monitor.png)
+
 ## Project Structure
 
 ```text
@@ -64,8 +92,10 @@ pulse-check/
 │   └── src/
 │       ├── App.jsx
 │       ├── App.css
+│       ├── apiConfig.js
 │       └── ResponseTimeChart.jsx
 │
+├── screenshots/
 ├── .gitignore
 └── README.md
 ```
@@ -111,6 +141,17 @@ Open another terminal:
 ```bash
 cd frontend
 npm install
+```
+
+Create a `.env` file inside the frontend folder:
+
+```env
+VITE_API_URL=http://localhost:5000/api/monitors
+```
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
@@ -139,6 +180,7 @@ Some of the tasks I worked on with AI assistance included:
 - Implementing archive functionality while retaining historical records.
 - Building response-time analytics using actual monitoring data.
 - Creating a React chart to display response-time trends.
+- Configuring the frontend API URL for deployment.
 
 I reviewed the implementation and ran available tests and build checks while developing these features. I also used the project to improve my understanding of how the frontend, backend, database, and scheduled tasks work together.
 
