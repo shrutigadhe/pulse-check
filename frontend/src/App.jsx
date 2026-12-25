@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import ResponseTimeChart from "./ResponseTimeChart";
-
-const API_URL = "http://localhost:5000/api/monitors";
+import { API_URL } from "./apiConfig";
 
 function App() {
     const [monitors, setMonitors] = useState([]);

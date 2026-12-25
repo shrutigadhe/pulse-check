@@ -8,3 +8,4 @@ build/
 *.log
 logs/
 coverage/
+.code0/

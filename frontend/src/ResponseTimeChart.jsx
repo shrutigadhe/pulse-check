@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-
-const API_URL = "http://localhost:5000/api/monitors";
+import { API_URL } from "./apiConfig";
 const GAP_THRESHOLD_MS = 15 * 60 * 1000;
 const RANGES = [
     { value: "24h", label: "24 hours" },
